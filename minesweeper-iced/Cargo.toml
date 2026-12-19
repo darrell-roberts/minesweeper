@@ -35,9 +35,25 @@ assets = [
   ],
 ]
 
+[package.metadata.generate-rpm]
+name = "minesweeper-iced"
+summary = "MineSweeper"
+license = "MIT"  # replace with the license in your LICENSE file
+assets = [
+  { source = "../target/release/minesweeper-iced", dest = "/usr/bin/minesweeper-iced", mode = "755" },
+  { source = "../assets/io.github.darrellroberts.minesweeper.desktop", dest = "/usr/share/applications/io.github.darrellroberts.minesweeper.desktop", mode = "644" },
+  { source = "../minesweeper-tauri/icons/32x32.png", dest = "/usr/share/icons/hicolor/32x32/apps/io.github.darrellroberts.minesweeper.png", mode = "644" },
+  { source = "../minesweeper-tauri/icons/128x128.png", dest = "/usr/share/icons/hicolor/128x128/apps/io.github.darrellroberts.minesweeper.png", mode = "644" },
+  { source = "../minesweeper-tauri/icons/icon.png", dest = "/usr/share/icons/hicolor/256x256@2/apps/io.github.darrellroberts.minesweeper.png", mode = "644" },
+  { source = "../LICENSE", dest = "/usr/share/licenses/minesweeper-iced/LICENSE", mode = "644" },
+]
+
+[package.metadata.generate-rpm.requires]
+vulkan-loader = "*"
+
 [[example]]
 name = "gradient_shadow"
 
 [dependencies]
-iced = { version = "0.14", features = ["advanced", "lazy", "tokio"] }
+iced = { version = "0.14", features = ["advanced", "lazy", "tokio", "svg"] }
 minesweeper = { path = "../minesweeper" }

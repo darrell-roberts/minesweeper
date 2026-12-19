@@ -1,5 +1,5 @@
 //! Window Header.
-use super::format_elapsed;
+use super::{bomb, clock, flag, format_elapsed};
 use iced::{
     Element, Length,
     widget::{Column, container, row, text},
@@ -36,10 +36,9 @@ impl Header {
             container(
                 row![
                     text!("Opened: {}", self.opened),
-                    text!("🚩 {}", self.flagged).shaping(text::Shaping::Advanced),
-                    text!("💣 {}", self.mined).shaping(text::Shaping::Advanced),
-                    text!("⏰ {}", format_elapsed(self.elapsed_seconds))
-                        .shaping(text::Shaping::Advanced)
+                    row![flag(), text!("{}", self.flagged)],
+                    row![bomb(), text!("{}", self.mined)],
+                    row![clock(), text!(" {}", format_elapsed(self.elapsed_seconds))]
                 ]
                 .spacing(20),
             )

@@ -1,7 +1,10 @@
 //! View for a single cell.
 use std::time::Instant;
 
-use crate::{AppMsg, views::mk_button_shadow};
+use crate::{
+    AppMsg,
+    views::{bomb, flag, mk_button_shadow},
+};
 use iced::{
     Animation, Background, Color, Element, Gradient, Length, Theme,
     animation::Easing,
@@ -112,28 +115,24 @@ impl CellView {
             CellState::Closed { flagged, .. } => {
                 let game_active = matches!(self.game_state, GameState::Active | GameState::New);
                 if flagged {
-                    mouse_area(
-                        cell_button(text("🚩").shaping(text::Shaping::Advanced).center()).style(
-                            |theme, status| {
-                                let mut style = button::primary(theme, status);
-                                let background = mk_cell_background(theme, status).scale_alpha(
-                                    if self.cell_animation.is_animating(self.now) {
-                                        self.cell_animation.interpolate(0.0, 1.0, self.now)
-                                    } else {
-                                        1.0
-                                    },
-                                );
-                                style.background = Some(background);
-                                style.text_color.a = if self.cell_animation.is_animating(self.now) {
-                                    self.cell_animation.interpolate(0.0, 1.0, self.now)
-                                } else {
-                                    1.0
-                                };
-                                style.shadow = mk_button_shadow(theme, status);
-                                style
+                    mouse_area(cell_button(flag()).style(|theme, status| {
+                        let mut style = button::primary(theme, status);
+                        let background = mk_cell_background(theme, status).scale_alpha(
+                            if self.cell_animation.is_animating(self.now) {
+                                self.cell_animation.interpolate(0.0, 1.0, self.now)
+                            } else {
+                                1.0
                             },
-                        ),
-                    )
+                        );
+                        style.background = Some(background);
+                        style.text_color.a = if self.cell_animation.is_animating(self.now) {
+                            self.cell_animation.interpolate(0.0, 1.0, self.now)
+                        } else {
+                            1.0
+                        };
+                        style.shadow = mk_button_shadow(theme, status);
+                        style
+                    }))
                     .on_right_press(if game_active {
                         AppMsg::Flag(self.pos)
                     } else {
@@ -160,24 +159,22 @@ impl CellView {
                 }
             }
 
-            CellState::ExposedMine => {
-                container(text("💣").shaping(text::Shaping::Advanced).center())
-                    .center(Length::Fill)
-                    .style(|theme| {
-                        let animated_opacity_color = |mut color: Color| {
-                            color.a = if self.exposed_animation.is_animating(self.now) {
-                                self.exposed_animation.interpolate(0.0, 1.0, self.now)
-                            } else {
-                                1.0
-                            };
-                            color
+            CellState::ExposedMine => container(bomb())
+                .center(Length::Fill)
+                .style(|theme| {
+                    let animated_opacity_color = |mut color: Color| {
+                        color.a = if self.exposed_animation.is_animating(self.now) {
+                            self.exposed_animation.interpolate(0.0, 1.0, self.now)
+                        } else {
+                            1.0
                         };
-                        container::primary(theme)
-                            .color(animated_opacity_color(color!(0xf9f06b)))
-                            .background(animated_opacity_color(color!(0xa51d2d)))
-                    })
-                    .into()
-            }
+                        color
+                    };
+                    container::primary(theme)
+                        .color(animated_opacity_color(color!(0xf9f06b)))
+                        .background(animated_opacity_color(color!(0xa51d2d)))
+                })
+                .into(),
         };
 
         container(content).width(35).height(35)

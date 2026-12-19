@@ -5,7 +5,10 @@ mod scoreboard;
 
 pub use cell::{CellView, cell_view};
 pub use header::Header;
-use iced::{Shadow, Theme, widget::button};
+use iced::{
+    Element, Length, Shadow, Theme,
+    widget::{button, svg, svg::Handle},
+};
 pub use scoreboard::ScoreBoard;
 
 /// Displayable elapsed time.
@@ -33,4 +36,23 @@ pub fn mk_button_shadow(theme: &Theme, status: button::Status) -> Shadow {
             blur_radius: 1.0,
         }
     }
+}
+
+fn static_svg<'a, Message>(bytes: &'static [u8]) -> Element<'a, Message> {
+    svg(Handle::from_memory(bytes))
+        .width(Length::Shrink)
+        .height(Length::Shrink)
+        .into()
+}
+
+fn bomb<'a, Message>() -> Element<'a, Message> {
+    static_svg(include_bytes!("../svg/bomb.svg"))
+}
+
+fn clock<'a, Message>() -> Element<'a, Message> {
+    static_svg(include_bytes!("../svg/clock.svg"))
+}
+
+fn flag<'a, Message>() -> Element<'a, Message> {
+    static_svg(include_bytes!("../svg/flag.svg"))
 }
