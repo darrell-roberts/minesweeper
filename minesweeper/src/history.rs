@@ -71,14 +71,14 @@ pub fn load_wins() -> Option<WinHistory> {
 
 // Save the best 10 results as a MessagePack format.
 fn persist_win(win: Win) -> anyhow::Result<()> {
-    create_dir_all(get_full_save_path()?)
-        .with_context(|| "Could not create folder for stats file")?;
+    create_dir_all(get_full_save_path()?).context("Could not create folder for stats file")?;
 
     let save_file = get_save_file()?;
-    let mut history: WinHistory = from_read(File::open(&save_file)?).unwrap_or_else(|err| {
-        eprintln!("Failed to read stats file: {err}. Creating new WinHistory");
-        WinHistory::default()
-    });
+    let mut history: WinHistory = File::open(&save_file)
+        .ok()
+        .and_then(|file| from_read(file).ok())
+        .unwrap_or_default();
+
     history.wins.push(win);
     history.wins.sort_by_key(|win| win.duration);
     history.wins = history.wins.into_iter().take(10).collect();
@@ -86,4 +86,30 @@ fn persist_win(win: Win) -> anyhow::Result<()> {
     let mut writer = BufWriter::new(stats_file);
     write_named(&mut writer, &history)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod test {
+    use crate::history::{load_wins, SAVE_FILE_PATH};
+
+    use super::save_win;
+    use std::{
+        fs::{exists, remove_dir_all},
+        time::Duration,
+    };
+
+    #[test]
+    fn test_save() {
+        if exists(SAVE_FILE_PATH).unwrap() {
+            remove_dir_all(SAVE_FILE_PATH).unwrap();
+        }
+
+        save_win(Duration::from_mins(3).as_secs()).unwrap();
+        save_win(Duration::from_mins(4).as_secs()).unwrap();
+        save_win(Duration::from_mins(2).as_secs()).unwrap();
+
+        let history = load_wins().unwrap();
+
+        assert_eq!(history.wins.len(), 3);
+    }
 }
