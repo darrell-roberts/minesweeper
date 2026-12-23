@@ -1,0 +1,299 @@
+//! Main window
+use crate::{
+    cell::{Action, CellEvent, CellView},
+    format_elapsed,
+    resize_window::resizing_window,
+    scoreboard::ScoreboardView,
+    svg_images::{BOMB, CLOCK, FLAG},
+    theme::Theme,
+    title_bar::{TitleBar, TitlebarEvent},
+};
+use gpui::{
+    App, Entity, Render, SharedString, Window, deferred, div, img, prelude::*, rems, white,
+};
+use minesweeper::{
+    history::save_win,
+    model::{Board, Cell, GameState, Pos},
+};
+use std::{
+    collections::HashMap,
+    num::NonZero,
+    time::{Duration, Instant},
+};
+
+/// Main window view
+pub struct MainWindow {
+    title_bar: Entity<TitleBar>,
+    board: Board,
+    elapsed: Option<Duration>,
+    start_time: Option<Instant>,
+    cell_entities: CellEntities,
+    total_mines: SharedString,
+    total_flags: SharedString,
+    time_label: Option<SharedString>,
+    show_scoreboard: bool,
+    scoreboard: Entity<ScoreboardView>,
+    outcome: Option<SharedString>,
+}
+
+/// Cell Entities
+pub struct CellEntities {
+    entities: Vec<Entity<CellView>>,
+    pos_view: HashMap<Pos, usize>,
+    rows: Vec<Vec<usize>>,
+}
+
+impl CellEntities {
+    /// Crate a new [`CellEntities`].
+    pub fn new(app: &mut App, board: &Board) -> Self {
+        let mut last_row = NonZero::new(1).unwrap();
+        let mut row = Vec::new();
+        let mut rows = Vec::new();
+        let mut entities = Vec::new();
+        let mut pos_view = HashMap::new();
+        for (index, (pos, cell)) in board.positions().enumerate() {
+            if pos.y != last_row {
+                let old_row = std::mem::take(&mut row);
+                rows.push(old_row);
+                last_row = pos.y;
+            }
+            row.push(index);
+            entities.push(CellView::new(app, index, *pos, *cell));
+            pos_view.insert(*pos, index);
+        }
+        rows.push(row);
+        Self {
+            entities,
+            pos_view,
+            rows,
+        }
+    }
+
+    /// View by position
+    pub fn by_pos(&self, pos: Pos) -> &Entity<CellView> {
+        &self.entities[self.pos_view[&pos]]
+    }
+
+    /// Views by rows
+    pub fn to_rows(&self) -> impl Iterator<Item = Vec<Entity<CellView>>> {
+        self.rows.iter().map(|row| {
+            row.iter()
+                .map(|index| self.entities[*index].clone())
+                .collect()
+        })
+    }
+
+    /// Replace cells in cell views with new board.
+    fn replace(&mut self, board: &Board, cx: &mut Context<MainWindow>, disabled: bool) {
+        for (pos, cell) in board.positions() {
+            self.by_pos(*pos).update(cx, |cell_view, cx| {
+                cell_view.update(*cell, disabled);
+                cx.notify();
+            })
+        }
+    }
+}
+
+impl MainWindow {
+    /// Create the [`MainWindow`] view.
+    pub fn new(window: &mut Window, app: &mut App) -> Entity<Self> {
+        const COLUMNS: u8 = 40;
+        const ROWS: u8 = 25;
+        let board = Board::new(NonZero::new(COLUMNS).unwrap(), NonZero::new(ROWS).unwrap());
+        let cell_entities = CellEntities::new(app, &board);
+        let title_bar = TitleBar::new(window, app, "Minesweeper".into());
+        let scoreboard = ScoreboardView::new(app);
+
+        app.new(|cx| {
+            for cell in &cell_entities.entities {
+                cx.subscribe(cell, Self::handle_cell_event).detach();
+            }
+
+            cx.subscribe(&title_bar, |main_window, _title_bar_entity, event, cx| {
+                match event {
+                    TitlebarEvent::Restart => {
+                        main_window.board =
+                            Board::new(NonZero::new(COLUMNS).unwrap(), NonZero::new(ROWS).unwrap());
+                        main_window
+                            .cell_entities
+                            .replace(&main_window.board, cx, false);
+                        main_window.start_time = None;
+                        main_window.elapsed = None;
+                        main_window.total_flags = "0".into();
+                        main_window.total_mines = "0".into();
+                        main_window.time_label = None;
+                        main_window.outcome = None;
+                    }
+                    TitlebarEvent::Scoreboard => {
+                        println!("Show scoreboard");
+                        main_window.show_scoreboard = true;
+                    }
+                }
+
+                cx.notify();
+            })
+            .detach();
+
+            cx.subscribe(
+                &scoreboard,
+                |main_window, _scoreboard_entity, _event, cx| {
+                    main_window.show_scoreboard = false;
+                    cx.notify();
+                },
+            )
+            .detach();
+
+            cx.spawn(async |this, cx| {
+                loop {
+                    cx.background_executor().timer(Duration::from_secs(1)).await;
+
+                    if let Err(_err) = this.update(cx, |this, cx| {
+                        if matches!(this.board.state(), GameState::Active)
+                            && let Some(start_time) = this.start_time
+                        {
+                            let elapsed = start_time.elapsed();
+                            this.elapsed = Some(elapsed);
+                            this.time_label = Some(format_elapsed(elapsed.as_secs()).into());
+                            cx.notify();
+                        }
+                    }) {
+                        break;
+                    }
+                }
+            })
+            .detach();
+
+            Self {
+                title_bar,
+                board,
+                cell_entities,
+                elapsed: None,
+                start_time: None,
+                total_flags: "0".into(),
+                total_mines: "0".into(),
+                time_label: None,
+                show_scoreboard: false,
+                scoreboard,
+                outcome: None,
+            }
+        })
+    }
+
+    /// Open or flag a cell.
+    fn handle_cell_event(
+        &mut self,
+        _cell_entity: Entity<CellView>,
+        event: &CellEvent,
+        cx: &mut Context<Self>,
+    ) {
+        match event.action {
+            Action::Open => {
+                let board_state = *self.board.state();
+                if matches!(board_state, GameState::New) {
+                    self.start_time = Some(Instant::now());
+                }
+                let opened_cells = self.board.open_cell(event.pos);
+
+                // Mines are placed on first open.
+                if matches!(board_state, GameState::New) {
+                    self.total_mines = format!("{}", self.board.mined()).into();
+                }
+
+                let game_over = match self.board.state() {
+                    GameState::New | GameState::Active => false,
+                    GameState::Loss => {
+                        self.outcome = Some("You lose".into());
+                        true
+                    }
+                    GameState::Win => {
+                        self.outcome = Some("You win".into());
+                        if let Some(duration) = self.elapsed
+                            && let Err(err) = save_win(duration.as_secs())
+                        {
+                            eprintln!("Failed to save win: {err}");
+                        }
+                        self.scoreboard.update(cx, |scoreboard, cx| {
+                            scoreboard.update();
+                            cx.notify();
+                        });
+                        true
+                    }
+                };
+
+                if game_over {
+                    self.cell_entities.replace(&self.board, cx, true);
+                } else {
+                    self.update_cells(cx, opened_cells);
+                }
+            }
+            Action::Flag => {
+                if let Some(opened) = self.board.flag_cell(event.pos) {
+                    self.update_cells(cx, [opened]);
+                    self.total_flags = format!("{}", self.board.flagged()).into();
+                }
+            }
+        }
+    }
+
+    /// Update the cell views with the modified cells.
+    fn update_cells(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+        updated_cells: impl IntoIterator<Item = (Pos, Cell)>,
+    ) {
+        for (pos, cell) in updated_cells {
+            let cell_entity = self.cell_entities.by_pos(pos);
+            cell_entity.update(cx, |cell_view, cx| {
+                cell_view.update(cell, false);
+                cx.notify();
+            });
+        }
+    }
+}
+
+impl Render for MainWindow {
+    fn render(&mut self, window: &mut gpui::Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        let theme: Theme = window.appearance().into();
+
+        resizing_window().child(
+            div()
+                .size_full()
+                .bg(theme.board_bg())
+                .text_color(white())
+                .flex()
+                .flex_col()
+                .items_center()
+                .gap_2()
+                .when(self.show_scoreboard, |this| {
+                    this.child(deferred(self.scoreboard.clone()))
+                })
+                .child(self.title_bar.clone())
+                .child(
+                    div()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .justify_center()
+                        .gap_4()
+                        .child(img(BOMB.clone()).size(rems(1.25)))
+                        .child(self.total_mines.clone())
+                        .child(img(FLAG.clone()).size(rems(1.25)))
+                        .child(self.total_flags.clone())
+                        .child(img(CLOCK.clone()).size(rems(1.25)))
+                        .when_some(self.time_label.as_ref(), |this, elapsed| {
+                            this.child(elapsed.clone())
+                        })
+                        .when_some(self.outcome.as_ref(), |this, outcome| {
+                            this.child(outcome.clone())
+                        }),
+                )
+                .child(
+                    div().flex().flex_col().children(
+                        self.cell_entities
+                            .to_rows()
+                            .map(|row| div().flex().flex_row().children(row)),
+                    ),
+                ),
+        )
+    }
+}

@@ -1,8 +1,17 @@
 [workspace]
 resolver = "2"
 members = [
-    "minesweeper",
-    "minesweeper-relm4",
-    "minesweeper-tauri",
-    "minesweeper-iced",
+  "minesweeper",
+  "minesweeper-gpui",
+  "minesweeper-iced",
+  "minesweeper-relm4",
+  "minesweeper-tauri",
 ]
+
+[workspace.package]
+license = "MIT"
+
+[workspace.dependencies]
+anyhow = "1"
+chrono = { version = "0.4", features = ["serde"] }
+minesweeper.path = "minesweeper"

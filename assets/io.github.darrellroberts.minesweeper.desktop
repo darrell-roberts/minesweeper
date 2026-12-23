@@ -1,7 +1,7 @@
 [Desktop Entry]
 Categories=Game
 Comment=MineSweeper
-Exec=minesweeper-iced
+Exec=minesweeper-gpui
 Icon=io.github.darrellroberts.minesweeper
 Name=MineSweeper
 Terminal=false

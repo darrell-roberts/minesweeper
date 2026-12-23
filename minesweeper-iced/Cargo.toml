@@ -56,4 +56,4 @@ name = "gradient_shadow"
 
 [dependencies]
 iced = { version = "0.14", features = ["advanced", "lazy", "tokio", "svg"] }
-minesweeper = { path = "../minesweeper" }
+minesweeper.workspace = true

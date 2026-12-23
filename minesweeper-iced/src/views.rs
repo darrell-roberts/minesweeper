@@ -46,13 +46,13 @@ fn static_svg<'a, Message>(bytes: &'static [u8]) -> Element<'a, Message> {
 }
 
 fn bomb<'a, Message>() -> Element<'a, Message> {
-    static_svg(include_bytes!("../svg/bomb.svg"))
+    static_svg(include_bytes!("../../svg/bomb.svg"))
 }
 
 fn clock<'a, Message>() -> Element<'a, Message> {
-    static_svg(include_bytes!("../svg/clock.svg"))
+    static_svg(include_bytes!("../../svg/clock.svg"))
 }
 
 fn flag<'a, Message>() -> Element<'a, Message> {
-    static_svg(include_bytes!("../svg/flag.svg"))
+    static_svg(include_bytes!("../../svg/flag.svg"))
 }

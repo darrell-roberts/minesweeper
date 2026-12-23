@@ -212,10 +212,8 @@ fn mk_cell_background(theme: &Theme, status: button::Status) -> Background {
 
     Background::Gradient(Gradient::Linear(
         Linear::new(2.5)
-            .add_stop(0.1, primary)
-            .add_stop(0.4, secondary)
-            .add_stop(0.2, primary)
-            .add_stop(0.6, secondary)
+            .add_stop(0.0, primary)
+            .add_stop(0.5, secondary)
             .scale_alpha(match status {
                 button::Status::Active => 1.0,
                 button::Status::Hovered => 0.8,
