@@ -4,11 +4,11 @@ use crate::{
     theme::Theme,
 };
 use gpui::{
-    Animation, AnimationExt, App, ClickEvent, Entity, EventEmitter, SharedString, black, bounce,
-    div, ease_in_out, img, prelude::*, px, red, rems, rgb,
+    Animation, AnimationExt, App, ClickEvent, Entity, EventEmitter, SharedString, black, div,
+    ease_in_out, hsla, img, linear_color_stop, linear_gradient, prelude::*, red, rems, rgb,
 };
 use minesweeper::model::{Cell, CellState, Pos};
-use std::time::Duration;
+use std::{f32::consts::TAU, time::Duration};
 
 enum CellAnimation {
     Open,
@@ -143,21 +143,30 @@ impl Render for CellView {
                 _ => this.when_some(self.label.as_ref(), |this, label| this.child(label.clone())),
             })
             .map(|this| match self.animate {
-                Some(CellAnimation::Explode) => div()
+                Some(CellAnimation::Explode) => this
                     .with_animation(
-                        "bounce",
-                        Animation::new(Duration::from_secs(1)).with_easing(bounce(ease_in_out)),
-                        |el, val| el.top(px(val * 40.)),
+                        "gradient",
+                        Animation::new(Duration::from_secs(4)),
+                        |this, value| {
+                            // 0 → 1 → 0 over one cycle, so the loop has no visible jump
+                            let wave = 0.5 - 0.5 * (value * TAU).cos();
+                            // hue 0.0 is red; vary lightness for the shades
+                            let from = hsla(0.0, 0.85, 0.20 + 0.25 * wave, 1.0); // dark → medium
+                            let to = hsla(0.0, 0.90, 0.70 - 0.25 * wave, 1.0); // light → medium
+                            this.bg(linear_gradient(
+                                90. + 45. * wave, // angle in degrees
+                                linear_color_stop(from, 0.0),
+                                linear_color_stop(to, 1.0),
+                            ))
+                        },
                     )
-                    .child(this)
                     .into_any_element(),
-                Some(CellAnimation::Open) => div()
+                Some(CellAnimation::Open) => this
                     .with_animation(
                         "fade",
                         Animation::new(Duration::from_millis(500)).with_easing(ease_in_out),
-                        |el, v| el.opacity(v),
+                        |this, value| this.opacity(value),
                     )
-                    .child(this)
                     .into_any_element(),
                 None => this.into_any_element(),
             })

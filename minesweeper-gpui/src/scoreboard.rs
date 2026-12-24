@@ -1,7 +1,8 @@
 //! Scoreboard view
-use crate::{format_elapsed, theme::Theme};
+use crate::{format_elapsed, svg_images::TROPHY, theme::Theme};
 use gpui::{
-    App, ClickEvent, Entity, EventEmitter, SharedString, Window, div, prelude::*, px, relative, rgb,
+    App, ClickEvent, Entity, EventEmitter, SharedString, Window, div, img, prelude::*, px, rems,
+    rgb,
 };
 use minesweeper::history::{Win, load_wins};
 
@@ -66,24 +67,18 @@ impl Render for ScoreboardView {
             .occlude()
             .child(
                 div()
-                    .w(relative(0.6))
-                    .h(relative(0.6))
                     .flex()
                     .flex_col()
-                    // .items_center()
-                    .gap_4()
                     .bg(rgb(0x2d2d2d))
                     .border_1()
                     .border_color(theme.board_bg())
                     .rounded(px(8.0))
-                    // .justify_center()
                     .child(render_header(cx))
                     .child(
                         div()
-                            .flex()
-                            .flex_col()
+                            .p_2()
                             .items_center()
-                            .children(self.wins.iter().map(render_win)),
+                            .children(self.wins.iter().zip(1..).map(render_win)),
                     ),
             )
     }
@@ -93,10 +88,15 @@ fn render_header(cx: &Context<ScoreboardView>) -> impl IntoElement {
     div()
         .flex()
         .flex_row()
-        .p_4()
-        .gap_4()
+        .p_2()
         .justify_between()
-        .child("Scoreboard")
+        .child(
+            div()
+                .flex()
+                .gap_4()
+                .child(img(TROPHY.clone()).size(rems(1.5)))
+                .child("Scoreboard"),
+        )
         .child(
             div()
                 .id("close")
@@ -115,11 +115,18 @@ fn render_header(cx: &Context<ScoreboardView>) -> impl IntoElement {
         )
 }
 
-fn render_win(win: &WinView) -> impl IntoElement {
+fn render_win((win, index): (&WinView, usize)) -> impl IntoElement {
     div()
         .flex()
-        .flex_row()
-        .gap_4()
-        .child(win.win.clone())
-        .child(win.date.clone())
+        .w_full()
+        .gap_2()
+        .child(div().w(rems(1.5)).child(format!("{index}")))
+        .child(div().flex_1().min_w_0().child(win.win.clone()))
+        .child(
+            div()
+                .flex_none()
+                .flex()
+                .justify_end()
+                .child(win.date.clone()),
+        )
 }

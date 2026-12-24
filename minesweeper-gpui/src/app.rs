@@ -202,11 +202,11 @@ impl MainWindow {
                 let game_over = match self.board.state() {
                     GameState::New | GameState::Active => false,
                     GameState::Loss => {
-                        self.outcome = Some("You lose".into());
+                        self.outcome = Some("Game Over: Loss".into());
                         true
                     }
                     GameState::Win => {
-                        self.outcome = Some("You win".into());
+                        self.outcome = Some("Game Over: Win".into());
                         if let Some(duration) = self.elapsed
                             && let Err(err) = save_win(duration.as_secs())
                         {

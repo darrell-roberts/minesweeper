@@ -14,6 +14,10 @@ pub static CLOCK: LazyLock<Arc<Image>> =
 pub static BOMB: LazyLock<Arc<Image>> =
     LazyLock::new(|| image(include_bytes!("../../svg/bomb.svg")));
 
+/// Trophy svg
+pub static TROPHY: LazyLock<Arc<Image>> =
+    LazyLock::new(|| image(include_bytes!("../../svg/trophy-color.svg")));
+
 fn image(bytes: &[u8]) -> Arc<Image> {
     Arc::new(Image::from_bytes(ImageFormat::Svg, bytes.to_vec()))
 }
