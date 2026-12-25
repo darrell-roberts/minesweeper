@@ -21,3 +21,11 @@ pub static TROPHY: LazyLock<Arc<Image>> =
 fn image(bytes: &[u8]) -> Arc<Image> {
     Arc::new(Image::from_bytes(ImageFormat::Svg, bytes.to_vec()))
 }
+
+/// Animated gif of an explding mine.
+pub static EXPLODING_MINE: LazyLock<Arc<Image>> = LazyLock::new(|| {
+    Arc::new(Image::from_bytes(
+        ImageFormat::Gif,
+        include_bytes!("../../svg/exploding-mine.gif").to_vec(),
+    ))
+});

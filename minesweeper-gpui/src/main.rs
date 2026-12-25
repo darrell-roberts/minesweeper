@@ -12,6 +12,8 @@ mod theme;
 mod title_bar;
 
 fn main() {
+    env_logger::init();
+
     application().run(|app| {
         app.open_window(
             WindowOptions {
@@ -21,13 +23,7 @@ fn main() {
                     appears_transparent: true,
                 }),
                 window_decorations: Some(WindowDecorations::Client),
-                // window_min_size: Some(size(px(400.), px(800.))),
                 is_movable: true,
-                // window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
-                //     None,
-                //     size(px(1024.0), px(768.0)),
-                //     app,
-                // ))),
                 show: true,
                 focus: true,
                 kind: WindowKind::Normal,

@@ -1,19 +1,14 @@
 //! A Cell view.
 use crate::{
-    svg_images::{BOMB, FLAG},
+    svg_images::{BOMB, EXPLODING_MINE, FLAG},
     theme::Theme,
 };
 use gpui::{
     Animation, AnimationExt, App, ClickEvent, Entity, EventEmitter, SharedString, black, div,
-    ease_in_out, hsla, img, linear_color_stop, linear_gradient, prelude::*, red, rems, rgb,
+    ease_in_out, img, prelude::*, rems, rgb,
 };
 use minesweeper::model::{Cell, CellState, Pos};
-use std::{f32::consts::TAU, time::Duration};
-
-enum CellAnimation {
-    Open,
-    Explode,
-}
+use std::time::Duration;
 
 /// A Single Cell.
 pub struct CellView {
@@ -21,8 +16,9 @@ pub struct CellView {
     cell: Cell,
     pos: Pos,
     label: Option<SharedString>,
-    animate: Option<CellAnimation>,
     disabled: bool,
+    pub animating_explosing: bool,
+    explosion_id: usize,
 }
 
 /// Cell Event
@@ -52,8 +48,9 @@ impl CellView {
             cell,
             pos,
             label: create_label(&cell),
-            animate: None,
             disabled: false,
+            animating_explosing: false,
+            explosion_id: 0,
         })
     }
 
@@ -61,12 +58,11 @@ impl CellView {
     pub fn update(&mut self, cell: Cell, disabled: bool) {
         self.label = create_label(&cell);
         self.cell = cell;
-        self.animate = match cell.state {
-            CellState::ExposedMine => Some(CellAnimation::Explode),
-            CellState::Open => Some(CellAnimation::Open),
-            CellState::Closed { .. } => None,
-        };
         self.disabled = disabled;
+        self.animating_explosing = matches!(cell.state, CellState::ExposedMine);
+        if self.animating_explosing {
+            self.explosion_id += 1;
+        }
     }
 
     /// Click callback handler for left and right click.
@@ -109,10 +105,10 @@ impl Render for CellView {
             .items_center()
             .justify_center()
             .border_1()
-            .bg(match self.cell.state {
-                CellState::Open => black().into(),
-                CellState::Closed { .. } => theme.cell_closed(),
-                CellState::ExposedMine => red().into(),
+            .map(|this| match self.cell.state {
+                CellState::Open => this.bg(black()),
+                CellState::Closed { .. } => this.bg(theme.cell_closed().alpha(0.8)),
+                CellState::ExposedMine => this,
             })
             .when(
                 matches!(self.cell.state, CellState::Closed { .. }) && !self.disabled,
@@ -120,11 +116,12 @@ impl Render for CellView {
                     this.cursor_pointer()
                         .on_aux_click(cx.listener::<ClickEvent>(Self::handle_click))
                         .on_click(cx.listener::<ClickEvent>(Self::handle_click))
+                        .active(|style| style.bg(theme.cell_closed().alpha(0.5)))
                         .hover(|style| {
                             style
                                 .border_1()
                                 .border_color(rgb(0x0099cc))
-                                .bg(theme.cell_closed().alpha(0.8))
+                                .bg(theme.cell_closed().alpha(1.0))
                         })
                 },
             )
@@ -139,36 +136,24 @@ impl Render for CellView {
                 CellState::Closed { flagged, .. } if flagged => {
                     this.child(img(FLAG.clone()).size(rems(1.25)))
                 }
-                CellState::ExposedMine => this.child(img(BOMB.clone()).size(rems(1.25))),
+                CellState::ExposedMine => this.child(if self.animating_explosing {
+                    img(EXPLODING_MINE.clone())
+                        .id(self.explosion_id)
+                        .size(rems(2.0))
+                } else {
+                    img(BOMB.clone()).id("bomb").size(rems(1.25))
+                }),
                 _ => this.when_some(self.label.as_ref(), |this, label| this.child(label.clone())),
             })
-            .map(|this| match self.animate {
-                Some(CellAnimation::Explode) => this
-                    .with_animation(
-                        "gradient",
-                        Animation::new(Duration::from_secs(4)),
-                        |this, value| {
-                            // 0 → 1 → 0 over one cycle, so the loop has no visible jump
-                            let wave = 0.5 - 0.5 * (value * TAU).cos();
-                            // hue 0.0 is red; vary lightness for the shades
-                            let from = hsla(0.0, 0.85, 0.20 + 0.25 * wave, 1.0); // dark → medium
-                            let to = hsla(0.0, 0.90, 0.70 - 0.25 * wave, 1.0); // light → medium
-                            this.bg(linear_gradient(
-                                90. + 45. * wave, // angle in degrees
-                                linear_color_stop(from, 0.0),
-                                linear_color_stop(to, 1.0),
-                            ))
-                        },
-                    )
-                    .into_any_element(),
-                Some(CellAnimation::Open) => this
+            .map(|this| match self.cell.state {
+                CellState::Open => this
                     .with_animation(
                         "fade",
                         Animation::new(Duration::from_millis(500)).with_easing(ease_in_out),
                         |this, value| this.opacity(value),
                     )
                     .into_any_element(),
-                None => this.into_any_element(),
+                _ => this.into_any_element(),
             })
     }
 }

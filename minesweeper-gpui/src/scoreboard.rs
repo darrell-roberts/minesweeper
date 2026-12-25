@@ -101,14 +101,12 @@ fn render_header(cx: &Context<ScoreboardView>) -> impl IntoElement {
             div()
                 .id("close")
                 .cursor_pointer()
-                .child(
-                    div()
-                        .bg(rgb(0x6666ff))
-                        .pl_2()
-                        .pr_2()
-                        .rounded_md()
-                        .child("Close"),
-                )
+                .bg(rgb(0x6666ff))
+                .pl_2()
+                .pr_2()
+                .rounded_md()
+                .child("Close")
+                .active(|style| style.bg(rgb(0x6666ff).alpha(0.8)))
                 .on_click(cx.listener::<ClickEvent>(|_this, _, _, cx| {
                     cx.emit(ScoreBoardEvent);
                 })),

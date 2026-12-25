@@ -4,16 +4,17 @@ use crate::{
     format_elapsed,
     resize_window::resizing_window,
     scoreboard::ScoreboardView,
-    svg_images::{BOMB, CLOCK, FLAG},
+    svg_images::{BOMB, CLOCK, EXPLODING_MINE, FLAG},
     theme::Theme,
     title_bar::{TitleBar, TitlebarEvent},
 };
 use gpui::{
     App, Entity, Render, SharedString, Window, deferred, div, img, prelude::*, rems, white,
 };
+use log::error;
 use minesweeper::{
     history::save_win,
-    model::{Board, Cell, GameState, Pos},
+    model::{Board, Cell, CellState, GameState, Pos},
 };
 use std::{
     collections::HashMap,
@@ -88,6 +89,23 @@ impl CellEntities {
         for (pos, cell) in board.positions() {
             self.by_pos(*pos).update(cx, |cell_view, cx| {
                 cell_view.update(*cell, disabled);
+                // Let the animation run for one loop.
+                if matches!(cell.state, CellState::ExposedMine) {
+                    cx.spawn(async |this, cx| {
+                        cx.background_executor()
+                            // This time is best observed when building in --release
+                            .timer(Duration::from_millis(2300))
+                            .await;
+                        if let Err(err) = this.update(cx, |this, cx| {
+                            this.animating_explosing = false;
+                            cx.notify();
+                        }) {
+                            let _err = err;
+                        };
+                    })
+                    .detach();
+                }
+
                 cx.notify();
             })
         }
@@ -97,6 +115,8 @@ impl CellEntities {
 impl MainWindow {
     /// Create the [`MainWindow`] view.
     pub fn new(window: &mut Window, app: &mut App) -> Entity<Self> {
+        // pre-load the exploding mine animated gif.
+        let _ = EXPLODING_MINE.clone().get_render_image(window, app);
         const COLUMNS: u8 = 40;
         const ROWS: u8 = 25;
         let board = Board::new(NonZero::new(COLUMNS).unwrap(), NonZero::new(ROWS).unwrap());
@@ -125,7 +145,6 @@ impl MainWindow {
                         main_window.outcome = None;
                     }
                     TitlebarEvent::Scoreboard => {
-                        println!("Show scoreboard");
                         main_window.show_scoreboard = true;
                     }
                 }
@@ -143,6 +162,7 @@ impl MainWindow {
             )
             .detach();
 
+            // Game clock.
             cx.spawn(async |this, cx| {
                 loop {
                     cx.background_executor().timer(Duration::from_secs(1)).await;
@@ -210,7 +230,7 @@ impl MainWindow {
                         if let Some(duration) = self.elapsed
                             && let Err(err) = save_win(duration.as_secs())
                         {
-                            eprintln!("Failed to save win: {err}");
+                            error!("Failed to save win: {err}");
                         }
                         self.scoreboard.update(cx, |scoreboard, cx| {
                             scoreboard.update();
@@ -249,6 +269,26 @@ impl MainWindow {
             });
         }
     }
+
+    fn render_header(&self) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .justify_center()
+            .gap_4()
+            .child(img(BOMB.clone()).size(rems(1.25)))
+            .child(self.total_mines.clone())
+            .child(img(FLAG.clone()).size(rems(1.25)))
+            .child(self.total_flags.clone())
+            .child(img(CLOCK.clone()).size(rems(1.25)))
+            .when_some(self.time_label.as_ref(), |this, elapsed| {
+                this.child(elapsed.clone())
+            })
+            .when_some(self.outcome.as_ref(), |this, outcome| {
+                this.child(outcome.clone())
+            })
+    }
 }
 
 impl Render for MainWindow {
@@ -268,25 +308,7 @@ impl Render for MainWindow {
                     this.child(deferred(self.scoreboard.clone()))
                 })
                 .child(self.title_bar.clone())
-                .child(
-                    div()
-                        .flex()
-                        .flex_row()
-                        .items_center()
-                        .justify_center()
-                        .gap_4()
-                        .child(img(BOMB.clone()).size(rems(1.25)))
-                        .child(self.total_mines.clone())
-                        .child(img(FLAG.clone()).size(rems(1.25)))
-                        .child(self.total_flags.clone())
-                        .child(img(CLOCK.clone()).size(rems(1.25)))
-                        .when_some(self.time_label.as_ref(), |this, elapsed| {
-                            this.child(elapsed.clone())
-                        })
-                        .when_some(self.outcome.as_ref(), |this, outcome| {
-                            this.child(outcome.clone())
-                        }),
-                )
+                .child(self.render_header())
                 .child(
                     div().flex().flex_col().children(
                         self.cell_entities
