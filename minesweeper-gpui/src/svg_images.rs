@@ -11,8 +11,8 @@ pub static CLOCK: LazyLock<Arc<Image>> =
     LazyLock::new(|| image(include_bytes!("../../svg/clock.svg")));
 
 /// Bomb svg
-pub static BOMB: LazyLock<Arc<Image>> =
-    LazyLock::new(|| image(include_bytes!("../../svg/bomb.svg")));
+pub static MINE: LazyLock<Arc<Image>> =
+    LazyLock::new(|| image(include_bytes!("../../svg/mine.svg")));
 
 /// Trophy svg
 pub static TROPHY: LazyLock<Arc<Image>> =

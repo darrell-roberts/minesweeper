@@ -45,8 +45,8 @@ fn static_svg<'a, Message>(bytes: &'static [u8]) -> Element<'a, Message> {
         .into()
 }
 
-fn bomb<'a, Message>() -> Element<'a, Message> {
-    static_svg(include_bytes!("../../svg/bomb.svg"))
+fn mine<'a, Message>() -> Element<'a, Message> {
+    static_svg(include_bytes!("../../svg/mine.svg"))
 }
 
 fn clock<'a, Message>() -> Element<'a, Message> {

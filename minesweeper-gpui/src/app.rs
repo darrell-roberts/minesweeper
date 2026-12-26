@@ -4,13 +4,11 @@ use crate::{
     format_elapsed,
     resize_window::resizing_window,
     scoreboard::ScoreboardView,
-    svg_images::{BOMB, CLOCK, EXPLODING_MINE, FLAG},
+    svg_images::{CLOCK, EXPLODING_MINE, FLAG, MINE},
     theme::Theme,
     title_bar::{TitleBar, TitlebarEvent},
 };
-use gpui::{
-    App, Entity, Render, SharedString, Window, deferred, div, img, prelude::*, rems, white,
-};
+use gpui::{App, Entity, Render, SharedString, Window, deferred, div, img, prelude::*, rems, rgb};
 use log::error;
 use minesweeper::{
     history::save_win,
@@ -276,8 +274,12 @@ impl MainWindow {
             .flex_row()
             .items_center()
             .justify_center()
-            .gap_4()
-            .child(img(BOMB.clone()).size(rems(1.25)))
+            .bg(rgb(0x4a494f))
+            .rounded_md()
+            .pl_2()
+            .pr_2()
+            .gap_2()
+            .child(img(MINE.clone()).size(rems(1.25)))
             .child(self.total_mines.clone())
             .child(img(FLAG.clone()).size(rems(1.25)))
             .child(self.total_flags.clone())
@@ -299,7 +301,7 @@ impl Render for MainWindow {
             div()
                 .size_full()
                 .bg(theme.board_bg())
-                .text_color(white())
+                .text_color(rgb(0xe5e5e5))
                 .flex()
                 .flex_col()
                 .items_center()

@@ -1,6 +1,6 @@
 //! A Cell view.
 use crate::{
-    svg_images::{BOMB, EXPLODING_MINE, FLAG},
+    svg_images::{EXPLODING_MINE, FLAG, MINE},
     theme::Theme,
 };
 use gpui::{
@@ -141,7 +141,7 @@ impl Render for CellView {
                         .id(self.explosion_id)
                         .size(rems(2.0))
                 } else {
-                    img(BOMB.clone()).id("bomb").size(rems(1.25))
+                    img(MINE.clone()).id("bomb").size(rems(1.25))
                 }),
                 _ => this.when_some(self.label.as_ref(), |this, label| this.child(label.clone())),
             })

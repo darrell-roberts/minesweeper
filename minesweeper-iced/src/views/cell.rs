@@ -3,7 +3,7 @@ use std::time::Instant;
 
 use crate::{
     AppMsg,
-    views::{bomb, flag, mk_button_shadow},
+    views::{flag, mine, mk_button_shadow},
 };
 use iced::{
     Animation, Background, Color, Element, Gradient, Length, Theme,
@@ -159,7 +159,7 @@ impl CellView {
                 }
             }
 
-            CellState::ExposedMine => container(bomb())
+            CellState::ExposedMine => container(mine())
                 .center(Length::Fill)
                 .style(|theme| {
                     let animated_opacity_color = |mut color: Color| {
