@@ -6,17 +6,20 @@ use gpui::{
 };
 use minesweeper::history::{Win, load_wins};
 
+// Signal close view to parent
 pub struct ScoreBoardEvent;
 
 #[derive(Debug)]
 struct WinView {
+    rank: SharedString,
     win: SharedString,
     date: SharedString,
 }
 
-impl From<Win> for WinView {
-    fn from(win: Win) -> Self {
+impl WinView {
+    fn new((win, rank): (Win, usize)) -> Self {
         Self {
+            rank: rank.to_string().into(),
             win: format_elapsed(win.duration).into(),
             date: win.date.format("%v").to_string().into(),
         }
@@ -31,22 +34,14 @@ pub struct ScoreboardView {
 impl ScoreboardView {
     /// Create a new scoreboard entity.
     pub fn new(app: &mut App) -> Entity<Self> {
-        let wins = load_wins()
-            .into_iter()
-            .flat_map(|history| history.wins)
-            .map(Into::into)
-            .collect::<Vec<WinView>>();
-        app.new(|_cx| Self { wins })
+        app.new(|_cx| Self {
+            wins: load_win_views(),
+        })
     }
 
     /// Reload wins
     pub fn update(&mut self) {
-        let wins = load_wins()
-            .into_iter()
-            .flat_map(|history| history.wins)
-            .map(Into::into)
-            .collect::<Vec<WinView>>();
-        self.wins = wins;
+        self.wins = load_win_views();
     }
 }
 
@@ -78,7 +73,7 @@ impl Render for ScoreboardView {
                         div()
                             .p_2()
                             .items_center()
-                            .children(self.wins.iter().zip(1..).map(render_win)),
+                            .children(self.wins.iter().map(render_win)),
                     ),
             )
     }
@@ -93,7 +88,7 @@ fn render_header(cx: &Context<ScoreboardView>) -> impl IntoElement {
         .child(
             div()
                 .flex()
-                .gap_4()
+                .gap_1()
                 .child(img(TROPHY.clone()).size(rems(1.5)))
                 .child("Scoreboard"),
         )
@@ -113,12 +108,12 @@ fn render_header(cx: &Context<ScoreboardView>) -> impl IntoElement {
         )
 }
 
-fn render_win((win, index): (&WinView, usize)) -> impl IntoElement {
+fn render_win(win: &WinView) -> impl IntoElement {
     div()
         .flex()
         .w_full()
-        .gap_2()
-        .child(div().w(rems(1.5)).child(format!("{index}")))
+        .gap_1()
+        .child(div().w(rems(1.2)).child(win.rank.clone()))
         .child(div().flex_1().min_w_0().child(win.win.clone()))
         .child(
             div()
@@ -127,4 +122,13 @@ fn render_win((win, index): (&WinView, usize)) -> impl IntoElement {
                 .justify_end()
                 .child(win.date.clone()),
         )
+}
+
+fn load_win_views() -> Vec<WinView> {
+    load_wins()
+        .into_iter()
+        .flat_map(|history| history.wins)
+        .zip(1..)
+        .map(WinView::new)
+        .collect()
 }
