@@ -38,11 +38,15 @@ impl Theme {
     }
 
     pub fn cell_closed(&self) -> Rgba {
-        rgb(0x00264c)
+        rgb(0x5f8eed)
     }
 
     pub fn cell_border(&self) -> Rgba {
-        rgb(0x5e5c64)
+        rgb(0x252427)
+    }
+
+    pub fn cell_flagged(&self) -> Rgba {
+        rgb(0x2c426d)
     }
 }
 

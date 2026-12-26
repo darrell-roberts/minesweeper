@@ -105,9 +105,14 @@ impl Render for CellView {
             .items_center()
             .justify_center()
             .border_1()
+            .border_color(theme.cell_border())
             .map(|this| match self.cell.state {
                 CellState::Open => this.bg(black()),
-                CellState::Closed { .. } => this.bg(theme.cell_closed().alpha(0.8)),
+                CellState::Closed { flagged, .. } => this.bg(if flagged {
+                    theme.cell_flagged()
+                } else {
+                    theme.cell_closed().alpha(0.8)
+                }),
                 CellState::ExposedMine => this,
             })
             .when(
@@ -125,7 +130,6 @@ impl Render for CellView {
                         })
                 },
             )
-            .border_color(theme.cell_border())
             .text_color(match self.cell.adjacent_mines {
                 1 => rgb(0x0099ff),
                 2 => rgb(0xffff99),
