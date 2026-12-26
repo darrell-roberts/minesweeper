@@ -5,6 +5,7 @@ use gpui::{
     MouseButton, OperatingSystem, OwnedMenu, OwnedMenuItem, Render, SharedString, StyleRefinement,
     Window, actions, anchored, deferred, div, prelude::*, px, rems, solid_background, svg,
 };
+use log::info;
 
 // Associate actions using the `actions!` macro (or `impl_actions!` macro)
 actions!(title_bar, [Quit, NewGame, Scoreboard]);
@@ -378,7 +379,7 @@ fn hover_element(theme: Theme) -> impl Fn(StyleRefinement) -> StyleRefinement {
 
 // Define the quit function that is registered with the AppContext
 fn quit(_: &Quit, cx: &mut App) {
-    // info!("Gracefully quitting the application...");
+    info!("Quiting the game");
     cx.quit();
 }
 

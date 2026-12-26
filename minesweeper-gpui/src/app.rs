@@ -8,7 +8,10 @@ use crate::{
     theme::Theme,
     title_bar::{TitleBar, TitlebarEvent},
 };
-use gpui::{App, Entity, Render, SharedString, Window, deferred, div, img, prelude::*, rems, rgb};
+use gpui::{
+    App, Div, Entity, Render, SharedString, TextAlign, Window, deferred, div, img, prelude::*,
+    rems, rgb, svg,
+};
 use log::error;
 use minesweeper::{
     history::save_win,
@@ -29,6 +32,7 @@ pub struct MainWindow {
     cell_entities: CellEntities,
     total_mines: SharedString,
     total_flags: SharedString,
+    total_opened: SharedString,
     time_label: Option<SharedString>,
     show_scoreboard: bool,
     scoreboard: Entity<ScoreboardView>,
@@ -165,7 +169,11 @@ impl MainWindow {
                 loop {
                     cx.background_executor().timer(Duration::from_secs(1)).await;
 
-                    if let Err(_err) = this.update(cx, |this, cx| {
+                    let Some(main_window_entity) = this.upgrade() else {
+                        break;
+                    };
+
+                    main_window_entity.update(cx, |this, cx| {
                         if matches!(this.board.state(), GameState::Active)
                             && let Some(start_time) = this.start_time
                         {
@@ -174,9 +182,7 @@ impl MainWindow {
                             this.time_label = Some(format_elapsed(elapsed.as_secs()).into());
                             cx.notify();
                         }
-                    }) {
-                        break;
-                    }
+                    });
                 }
             })
             .detach();
@@ -189,6 +195,7 @@ impl MainWindow {
                 start_time: None,
                 total_flags: "0".into(),
                 total_mines: "0".into(),
+                total_opened: "0".into(),
                 time_label: None,
                 show_scoreboard: false,
                 scoreboard,
@@ -239,8 +246,10 @@ impl MainWindow {
                 };
 
                 if game_over {
+                    // Replace all cells on the board to render exposed mines and disable input on cells.
                     self.cell_entities.replace(&self.board, cx, true);
                 } else {
+                    self.total_opened = self.board.opened().to_string().into();
                     self.update_cells(cx, opened_cells);
                 }
             }
@@ -268,28 +277,51 @@ impl MainWindow {
         }
     }
 
-    fn render_header(&self) -> impl IntoElement {
+    fn render_header(&self, theme: Theme) -> impl IntoElement {
+        fn header_part() -> Div {
+            div()
+                .flex()
+                .bg(rgb(0x4a494f))
+                .rounded_md()
+                .items_center()
+                .p_1()
+                .gap_1()
+        }
+
         div()
             .flex()
-            .flex_row()
-            .items_center()
-            .justify_center()
-            .bg(rgb(0x4a494f))
-            .rounded_md()
+            .justify_between()
             .pl_2()
             .pr_2()
-            .gap_2()
-            .child(img(MINE.clone()).size(rems(1.25)))
-            .child(self.total_mines.clone())
-            .child(img(FLAG.clone()).size(rems(1.25)))
-            .child(self.total_flags.clone())
-            .child(img(CLOCK.clone()).size(rems(1.25)))
-            .when_some(self.time_label.as_ref(), |this, elapsed| {
-                this.child(elapsed.clone())
-            })
+            .child(
+                header_part()
+                    .child(img(MINE.clone()).size(rems(1.25)))
+                    .child(self.total_mines.clone())
+                    .child(img(FLAG.clone()).size(rems(1.25)))
+                    .child(self.total_flags.clone())
+                    .child(
+                        svg()
+                            .data(include_bytes!("../../svg/opened-cells.svg"))
+                            .size(rems(1.25))
+                            .text_color(theme.text_color()),
+                    )
+                    .child(self.total_opened.clone()),
+            )
             .when_some(self.outcome.as_ref(), |this, outcome| {
-                this.child(outcome.clone())
+                this.child(header_part().child(outcome.clone()))
             })
+            .child(
+                header_part()
+                    .child(img(CLOCK.clone()).size(rems(1.25)))
+                    .when_some(self.time_label.as_ref(), |this, elapsed| {
+                        this.child(
+                            div()
+                                .text_align(TextAlign::Right)
+                                .text_sm()
+                                .child(elapsed.clone()),
+                        )
+                    }),
+            )
     }
 }
 
@@ -304,15 +336,14 @@ impl Render for MainWindow {
                 .text_color(theme.text_color())
                 .flex()
                 .flex_col()
-                .items_center()
                 .gap_2()
                 .when(self.show_scoreboard, |this| {
                     this.child(deferred(self.scoreboard.clone()))
                 })
                 .child(self.title_bar.clone())
-                .child(self.render_header())
+                .child(self.render_header(theme))
                 .child(
-                    div().flex().flex_col().children(
+                    div().flex().flex_col().items_center().children(
                         self.cell_entities
                             .to_rows()
                             .map(|row| div().flex().flex_row().children(row)),
