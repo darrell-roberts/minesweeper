@@ -99,7 +99,12 @@ impl TitleBar {
                 cx.notify();
             }))
             .hover(hover_element(theme))
-            .child(menu.name.clone())
+            .child(
+                svg()
+                    .data(include_bytes!("../../svg/open-menu.svg"))
+                    .size(rems(1.))
+                    .text_color(theme.text_color()),
+            )
             .when(is_open, |this| {
                 this.child(
                     deferred(

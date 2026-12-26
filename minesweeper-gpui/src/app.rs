@@ -301,7 +301,7 @@ impl Render for MainWindow {
             div()
                 .size_full()
                 .bg(theme.board_bg())
-                .text_color(rgb(0xe5e5e5))
+                .text_color(theme.text_color())
                 .flex()
                 .flex_col()
                 .items_center()

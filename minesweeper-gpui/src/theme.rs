@@ -26,7 +26,7 @@ impl Theme {
     }
 
     pub fn text_color(&self) -> Rgba {
-        rgb(0xbfbfbf)
+        rgb(0xe5e5e5)
     }
 
     pub fn popover_bg(&self) -> Rgba {
