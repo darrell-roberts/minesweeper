@@ -3,7 +3,7 @@ use crate::theme::Theme;
 use gpui::{
     Action, AnyElement, App, Div, Entity, EventEmitter, Fill, Hsla, KeyBinding, Menu, MenuItem,
     MouseButton, OperatingSystem, OwnedMenu, OwnedMenuItem, Render, SharedString, StyleRefinement,
-    Window, actions, anchored, deferred, div, prelude::*, px, rems, solid_background, svg,
+    Svg, Window, actions, anchored, deferred, div, prelude::*, px, rems, solid_background, svg,
 };
 use log::info;
 
@@ -328,18 +328,26 @@ impl Render for TitleBar {
                         .when(window.window_controls().minimize, |this| {
                             this.child(
                                 /* minimize button */
-                                window_control(button_hover).child("−").id("min").on_click(
-                                    |_, window, _cx| {
+                                window_control(button_hover)
+                                    .child(svg_icon(
+                                        theme,
+                                        include_bytes!("../../svg/minimize.svg"),
+                                    ))
+                                    .id("min")
+                                    .on_click(|_, window, _cx| {
                                         window.minimize_window();
-                                    },
-                                ),
+                                    }),
                             )
                         })
                         .when(window.window_controls().maximize, |this| {
                             this.child(
                                 /* maximize button */
                                 window_control(button_hover)
-                                    .child(if window.is_maximized() { "❐" } else { "□" })
+                                    .child(if window.is_maximized() {
+                                        svg_icon(theme, include_bytes!("../../svg/restore.svg"))
+                                    } else {
+                                        svg_icon(theme, include_bytes!("../../svg/maximize.svg"))
+                                    })
                                     .id("max")
                                     .on_click(|_, window, _| {
                                         window.zoom_window();
@@ -349,7 +357,7 @@ impl Render for TitleBar {
                         .child(
                             /* close button */
                             window_control(button_hover)
-                                .child("✕")
+                                .child(svg_icon(theme, include_bytes!("../../svg/close.svg")))
                                 .id("close")
                                 .on_click(|_, _, cx| cx.quit()),
                         ),
@@ -360,6 +368,9 @@ impl Render for TitleBar {
 
 fn window_control(hover: impl Fn(StyleRefinement) -> StyleRefinement) -> Div {
     div()
+        .flex()
+        .items_center()
+        .justify_center()
         .rounded_full()
         .border_2()
         .size(rems(2.0))
@@ -407,4 +418,11 @@ fn brighten(color: Hsla, amount: f32) -> Hsla {
         l: (color.l + amount).clamp(0.0, 1.0),
         ..color
     }
+}
+
+fn svg_icon(theme: Theme, bytes: &[u8]) -> Svg {
+    svg()
+        .data(bytes)
+        .size(rems(1.0))
+        .text_color(theme.text_color())
 }
