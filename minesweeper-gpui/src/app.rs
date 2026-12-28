@@ -2,6 +2,7 @@
 use crate::{
     cell::{Action, CellEvent, CellView},
     format_elapsed,
+    rainbow_text::RainbowText,
     resize_window::resizing_window,
     scoreboard::ScoreboardView,
     svg_images::{CLOCK, EXPLODING_MINE, FLAG, MINE},
@@ -226,10 +227,7 @@ impl MainWindow {
 
                 let game_over = match self.board.state() {
                     GameState::New | GameState::Active => false,
-                    GameState::Loss => {
-                        self.outcome = Some("Game Over: Loss".into());
-                        true
-                    }
+                    GameState::Loss => true,
                     GameState::Win => {
                         self.outcome = Some("Game Over: Win".into());
                         if let Some(duration) = self.elapsed
@@ -248,6 +246,23 @@ impl MainWindow {
                 if game_over {
                     // Replace all cells on the board to render exposed mines and disable input on cells.
                     self.cell_entities.replace(&self.board, cx, true);
+
+                    // Allow mine explosion animation to complete then update the outcome.
+                    cx.spawn(async |this, cx| {
+                        cx.background_executor()
+                            .timer(Duration::from_millis(2300))
+                            .await;
+
+                        let Some(this) = this.upgrade() else {
+                            return;
+                        };
+
+                        this.update(cx, |this, cx| {
+                            this.outcome = Some("Game Over: Loss".into());
+                            cx.notify();
+                        });
+                    })
+                    .detach();
                 } else {
                     self.total_opened = self.board.opened().to_string().into();
                     self.update_cells(cx, opened_cells);
@@ -308,7 +323,9 @@ impl MainWindow {
                     .child(self.total_opened.clone()),
             )
             .when_some(self.outcome.as_ref(), |this, outcome| {
-                this.child(header_part().child(outcome.clone()))
+                this.child(header_part().child(
+                    RainbowText::new("outcome", outcome.clone()).period(Duration::from_secs(2)),
+                ))
             })
             .child(
                 header_part()

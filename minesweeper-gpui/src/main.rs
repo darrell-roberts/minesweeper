@@ -5,6 +5,7 @@ use gpui_platform::application;
 
 mod app;
 mod cell;
+mod rainbow_text;
 mod resize_window;
 mod scoreboard;
 mod svg_images;
