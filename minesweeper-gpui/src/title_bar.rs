@@ -1,7 +1,7 @@
 //! Title bar.
-use crate::theme::Theme;
+use crate::{brighten, theme::Theme};
 use gpui::{
-    Action, AnyElement, App, Div, Entity, EventEmitter, Fill, Hsla, KeyBinding, Menu, MenuItem,
+    Action, AnyElement, App, Div, Entity, EventEmitter, Fill, KeyBinding, Menu, MenuItem,
     MouseButton, OperatingSystem, OwnedMenu, OwnedMenuItem, Render, SharedString, StyleRefinement,
     Svg, Window, actions, anchored, deferred, div, prelude::*, px, rems, solid_background, svg,
 };
@@ -410,14 +410,6 @@ fn action_icon(action: &dyn Action) -> Option<&'static [u8]> {
         _ if action.partial_eq(&Quit) => include_bytes!("../../svg/power.svg"),
         _ => return None,
     })
-}
-
-/// Brighten color
-fn brighten(color: Hsla, amount: f32) -> Hsla {
-    Hsla {
-        l: (color.l + amount).clamp(0.0, 1.0),
-        ..color
-    }
 }
 
 fn svg_icon(theme: Theme, bytes: &[u8]) -> Svg {

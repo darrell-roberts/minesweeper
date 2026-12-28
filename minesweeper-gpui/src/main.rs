@@ -1,6 +1,6 @@
 //! Minesweeper using GPUI
 use app::MainWindow;
-use gpui::{WindowDecorations, WindowKind, WindowOptions, point, px};
+use gpui::{Hsla, WindowDecorations, WindowKind, WindowOptions, point, px};
 use gpui_platform::application;
 
 mod app;
@@ -46,5 +46,13 @@ fn format_elapsed(seconds: u64) -> String {
             seconds.rem_euclid(60)
         ),
         3600.. => format!("{} hours", seconds.div_euclid(3600)),
+    }
+}
+
+/// Brighten color
+fn brighten(color: Hsla, amount: f32) -> Hsla {
+    Hsla {
+        l: (color.l + amount).clamp(0.0, 1.0),
+        ..color
     }
 }

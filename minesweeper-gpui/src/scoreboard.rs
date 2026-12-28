@@ -1,5 +1,5 @@
 //! Scoreboard view
-use crate::{format_elapsed, svg_images::TROPHY, theme::Theme};
+use crate::{brighten, format_elapsed, svg_images::TROPHY, theme::Theme};
 use gpui::{
     App, ClickEvent, Entity, EventEmitter, SharedString, Window, div, img, prelude::*, px, rems,
     rgb,
@@ -100,6 +100,7 @@ fn render_header(cx: &Context<ScoreboardView>) -> impl IntoElement {
                 .pl_2()
                 .pr_2()
                 .rounded_md()
+                .hover(|style| style.bg(brighten(rgb(0x6666ff).into(), 0.05)))
                 .child("Close")
                 .active(|style| style.bg(rgb(0x6666ff).alpha(0.8)))
                 .on_click(cx.listener::<ClickEvent>(|_this, _, _, cx| {
