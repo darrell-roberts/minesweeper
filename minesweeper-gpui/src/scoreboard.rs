@@ -74,7 +74,8 @@ impl Render for ScoreboardView {
                             .p_2()
                             .items_center()
                             .children(self.wins.iter().map(render_win)),
-                    ),
+                    )
+                    .shadow_md(),
             )
     }
 }

@@ -11,7 +11,7 @@ use crate::{
 };
 use gpui::{
     App, Div, Entity, Render, SharedString, TextAlign, Window, deferred, div, img, prelude::*,
-    rems, rgb, svg,
+    relative, rems, rgb, svg,
 };
 use log::error;
 use minesweeper::{
@@ -323,9 +323,18 @@ impl MainWindow {
                     .child(self.total_opened.clone()),
             )
             .when_some(self.outcome.as_ref(), |this, outcome| {
-                this.child(header_part().child(
-                    RainbowText::new("outcome", outcome.clone()).period(Duration::from_secs(2)),
-                ))
+                this.child(
+                    header_part()
+                        .border_1()
+                        .border_color(theme.border())
+                        .absolute()
+                        .left(relative(0.45))
+                        .bg(theme.board_bg())
+                        .child(
+                            RainbowText::new("outcome", outcome.clone())
+                                .period(Duration::from_secs(2)),
+                        ),
+                )
             })
             .child(
                 header_part()
