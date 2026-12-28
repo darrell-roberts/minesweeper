@@ -248,21 +248,23 @@ impl MainWindow {
                     self.cell_entities.replace(&self.board, cx, true);
 
                     // Allow mine explosion animation to complete then update the outcome.
-                    cx.spawn(async |this, cx| {
-                        cx.background_executor()
-                            .timer(Duration::from_millis(2300))
-                            .await;
+                    if matches!(self.board.state(), GameState::Loss) {
+                        cx.spawn(async |this, cx| {
+                            cx.background_executor()
+                                .timer(Duration::from_millis(2300))
+                                .await;
 
-                        let Some(this) = this.upgrade() else {
-                            return;
-                        };
+                            let Some(this) = this.upgrade() else {
+                                return;
+                            };
 
-                        this.update(cx, |this, cx| {
-                            this.outcome = Some("Game Over: Loss".into());
-                            cx.notify();
-                        });
-                    })
-                    .detach();
+                            this.update(cx, |this, cx| {
+                                this.outcome = Some("Game Over: Loss".into());
+                                cx.notify();
+                            });
+                        })
+                        .detach();
+                    }
                 } else {
                     self.total_opened = self.board.opened().to_string().into();
                     self.update_cells(cx, opened_cells);
