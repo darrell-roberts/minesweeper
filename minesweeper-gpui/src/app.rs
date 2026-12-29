@@ -229,7 +229,7 @@ impl MainWindow {
                     GameState::New | GameState::Active => false,
                     GameState::Loss => true,
                     GameState::Win => {
-                        self.outcome = Some("Game Over: Win".into());
+                        self.outcome = Some("You Won!".into());
                         if let Some(duration) = self.elapsed
                             && let Err(err) = save_win(duration.as_secs())
                         {
@@ -259,7 +259,7 @@ impl MainWindow {
                             };
 
                             this.update(cx, |this, cx| {
-                                this.outcome = Some("Game Over: Loss".into());
+                                this.outcome = Some("Game Over. You Lose.".into());
                                 cx.notify();
                             });
                         })
@@ -325,17 +325,29 @@ impl MainWindow {
                     .child(self.total_opened.clone()),
             )
             .when_some(self.outcome.as_ref(), |this, outcome| {
+                let mk_skull = || {
+                    svg()
+                        .data(include_bytes!("../../svg/skull.svg"))
+                        .text_color(theme.text_color())
+                        .size(rems(1.0))
+                };
                 this.child(
                     header_part()
                         .border_1()
                         .border_color(theme.border())
                         .absolute()
-                        .left(relative(0.45))
+                        .left(relative(0.40))
                         .bg(theme.board_bg())
+                        .when(matches!(self.board.state(), GameState::Loss), |this| {
+                            this.child(mk_skull())
+                        })
                         .child(
                             RainbowText::new("outcome", outcome.clone())
                                 .period(Duration::from_secs(2)),
-                        ),
+                        )
+                        .when(matches!(self.board.state(), GameState::Loss), |this| {
+                            this.child(mk_skull())
+                        }),
                 )
             })
             .child(
