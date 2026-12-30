@@ -61,7 +61,7 @@ impl Theme {
     pub fn cell_border(&self) -> Rgba {
         rgb(match self {
             Theme::Dark => 0x252427,
-            Theme::Light => 0x252427,
+            Theme::Light => 0xf2f2f2,
         })
     }
 

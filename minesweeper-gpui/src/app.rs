@@ -10,8 +10,7 @@ use crate::{
     title_bar::{TitleBar, TitlebarEvent},
 };
 use gpui::{
-    App, Entity, Render, SharedString, TextAlign, Window, deferred, div, img, prelude::*, relative,
-    rems, svg,
+    App, Entity, Render, SharedString, TextAlign, Window, deferred, div, img, prelude::*, rems, svg,
 };
 use log::error;
 use minesweeper::{
@@ -306,10 +305,44 @@ impl MainWindow {
         };
 
         div()
+            .relative()
             .flex()
+            .flex_row()
+            .items_center()
+            .w_full()
             .justify_between()
             .pl_2()
             .pr_2()
+            // Put this first so the left and right chilren get painted over
+            // the center allowing them to still be shown.
+            .when_some(self.outcome.as_ref(), |this, outcome| {
+                let mk_skull = || {
+                    svg()
+                        .data(include_bytes!("../../svg/skull.svg"))
+                        .text_color(theme.text_color())
+                        .size(rems(1.0))
+                };
+                this.child(
+                    header_part()
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .size_full()
+                        .items_center()
+                        .justify_center()
+                        .bg(theme.board_bg())
+                        .when(matches!(self.board.state(), GameState::Loss), |this| {
+                            this.child(mk_skull())
+                        })
+                        .child(
+                            RainbowText::new("outcome", outcome.clone())
+                                .period(Duration::from_secs(2)),
+                        )
+                        .when(matches!(self.board.state(), GameState::Loss), |this| {
+                            this.child(mk_skull())
+                        }),
+                )
+            })
             .child(
                 header_part()
                     .child(img(MINE.clone()).size(rems(1.25)))
@@ -324,32 +357,6 @@ impl MainWindow {
                     )
                     .child(self.total_opened.clone()),
             )
-            .when_some(self.outcome.as_ref(), |this, outcome| {
-                let mk_skull = || {
-                    svg()
-                        .data(include_bytes!("../../svg/skull.svg"))
-                        .text_color(theme.text_color())
-                        .size(rems(1.0))
-                };
-                this.child(
-                    header_part()
-                        .border_1()
-                        .border_color(theme.border())
-                        .absolute()
-                        .left(relative(0.40))
-                        .bg(theme.board_bg())
-                        .when(matches!(self.board.state(), GameState::Loss), |this| {
-                            this.child(mk_skull())
-                        })
-                        .child(
-                            RainbowText::new("outcome", outcome.clone())
-                                .period(Duration::from_secs(2)),
-                        )
-                        .when(matches!(self.board.state(), GameState::Loss), |this| {
-                            this.child(mk_skull())
-                        }),
-                )
-            })
             .child(
                 header_part()
                     .child(img(CLOCK.clone()).size(rems(1.25)))
