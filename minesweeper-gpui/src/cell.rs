@@ -4,8 +4,8 @@ use crate::{
     theme::Theme,
 };
 use gpui::{
-    Animation, AnimationExt, App, ClickEvent, Entity, EventEmitter, SharedString, black, div,
-    ease_in_out, img, prelude::*, rems, rgb,
+    Animation, AnimationExt, App, ClickEvent, Entity, EventEmitter, SharedString, div, ease_in_out,
+    img, prelude::*, rems, rgb,
 };
 use minesweeper::model::{Cell, CellState, Pos};
 use std::time::Duration;
@@ -107,7 +107,7 @@ impl Render for CellView {
             .border_1()
             .border_color(theme.cell_border())
             .map(|this| match self.cell.state {
-                CellState::Open => this.bg(black()),
+                CellState::Open => this.bg(theme.board_bg()),
                 CellState::Closed { flagged, .. } => this.bg(if flagged {
                     theme.cell_flagged()
                 } else {
@@ -130,12 +130,7 @@ impl Render for CellView {
                         })
                 },
             )
-            .text_color(match self.cell.adjacent_mines {
-                1 => rgb(0x0099ff),
-                2 => rgb(0xffff99),
-                3..=5 => rgb(0xcc0052),
-                _ => rgb(0xffffff),
-            })
+            .text_color(theme.adjacent_mines(self.cell.adjacent_mines))
             .map(|this| match self.cell.state {
                 CellState::Closed { flagged, .. } if flagged => {
                     this.child(img(FLAG.clone()).size(rems(1.25)))

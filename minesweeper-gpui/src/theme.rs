@@ -1,5 +1,5 @@
 //! Light and dark theme colors
-use gpui::{Global, Rgba, WindowAppearance, black, rgb};
+use gpui::{Rgba, WindowAppearance, rgb};
 
 /// Color theme
 #[derive(Debug, Copy, Clone)]
@@ -10,47 +10,101 @@ pub enum Theme {
 
 impl Theme {
     pub fn board_bg(&self) -> Rgba {
-        black().into()
+        rgb(match self {
+            Theme::Dark => 0x0,
+            Theme::Light => 0xf9f7ec,
+        })
     }
 
     pub fn hover(&self) -> Rgba {
-        rgb(0x2a2a2a)
-    }
-
-    pub fn surface(&self) -> Rgba {
-        rgb(0x1e1e1e)
+        rgb(match self {
+            Theme::Dark => 0x2A2A2A,
+            Theme::Light => 0xD0DEBA,
+        })
     }
 
     pub fn border(&self) -> Rgba {
-        rgb(0x3a3a3a)
+        rgb(match self {
+            Theme::Dark => 0x3A3A3A,
+            Theme::Light => 0x3A3A3A,
+        })
     }
 
     pub fn text_color(&self) -> Rgba {
-        rgb(0xe5e5e5)
+        rgb(match self {
+            Theme::Dark => 0xE5E5E5,
+            Theme::Light => 0x0,
+        })
     }
 
     pub fn popover_bg(&self) -> Rgba {
-        rgb(0x808080)
+        rgb(match self {
+            Theme::Dark => 0x808080,
+            Theme::Light => 0x808080,
+        })
     }
 
     pub fn title_bar_bg(&self) -> Rgba {
-        rgb(0x262626)
+        rgb(match self {
+            Theme::Dark => 0x262626,
+            Theme::Light => 0xF2F2F2,
+        })
     }
 
     pub fn cell_closed(&self) -> Rgba {
-        rgb(0x5f8eed)
+        rgb(match self {
+            Theme::Dark => 0x5F8EED,
+            Theme::Light => 0x5F8EED,
+        })
     }
 
     pub fn cell_border(&self) -> Rgba {
-        rgb(0x252427)
+        rgb(match self {
+            Theme::Dark => 0x252427,
+            Theme::Light => 0x252427,
+        })
     }
 
     pub fn cell_flagged(&self) -> Rgba {
-        rgb(0x2c426d)
+        rgb(match self {
+            Theme::Dark => 0x2C426D,
+            Theme::Light => 0x2C426D,
+        })
+    }
+
+    pub fn header_section(&self) -> Rgba {
+        rgb(match self {
+            Theme::Dark => 0x4A494F,
+            Theme::Light => 0x99CCFF,
+        })
+    }
+
+    pub fn adjacent_mines(&self, mines: u8) -> Rgba {
+        rgb(match (self, mines) {
+            (Theme::Dark, 1) => 0x0099ff,
+            (Theme::Dark, 2) => 0xffff99,
+            (Theme::Dark, 3..=5) => 0xcc0052,
+            (Theme::Light, 1) => 0x808080,
+            (Theme::Light, 2) => 0xe68a00,
+            (Theme::Light, 3..=5) => 0x800000,
+            _ => return self.text_color(),
+        })
+    }
+
+    pub fn scoreboard_bg(&self) -> Rgba {
+        rgb(match self {
+            Theme::Dark => 0x2d2d2d,
+            Theme::Light => 0xf0e3a8,
+        })
+    }
+
+    pub fn button(&self) -> Rgba {
+        rgb(match self {
+            Theme::Dark => 0x6666ff,
+            Theme::Light => 0x99ccff,
+        })
     }
 }
-
-impl Global for Theme {}
 
 impl From<WindowAppearance> for Theme {
     fn from(appearance: WindowAppearance) -> Self {

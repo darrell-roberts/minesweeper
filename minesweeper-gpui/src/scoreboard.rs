@@ -64,11 +64,11 @@ impl Render for ScoreboardView {
                 div()
                     .flex()
                     .flex_col()
-                    .bg(rgb(0x2d2d2d))
+                    .bg(theme.scoreboard_bg())
                     .border_1()
                     .border_color(theme.board_bg())
                     .rounded(px(8.0))
-                    .child(render_header(cx))
+                    .child(render_header(cx, theme))
                     .child(
                         div()
                             .p_2()
@@ -80,7 +80,7 @@ impl Render for ScoreboardView {
     }
 }
 
-fn render_header(cx: &Context<ScoreboardView>) -> impl IntoElement {
+fn render_header(cx: &Context<ScoreboardView>, theme: Theme) -> impl IntoElement {
     div()
         .flex()
         .flex_row()
@@ -97,7 +97,7 @@ fn render_header(cx: &Context<ScoreboardView>) -> impl IntoElement {
             div()
                 .id("close")
                 .cursor_pointer()
-                .bg(rgb(0x6666ff))
+                .bg(theme.button())
                 .pl_2()
                 .pr_2()
                 .rounded_md()

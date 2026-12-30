@@ -10,8 +10,8 @@ use crate::{
     title_bar::{TitleBar, TitlebarEvent},
 };
 use gpui::{
-    App, Div, Entity, Render, SharedString, TextAlign, Window, deferred, div, img, prelude::*,
-    relative, rems, rgb, svg,
+    App, Entity, Render, SharedString, TextAlign, Window, deferred, div, img, prelude::*, relative,
+    rems, svg,
 };
 use log::error;
 use minesweeper::{
@@ -295,15 +295,15 @@ impl MainWindow {
     }
 
     fn render_header(&self, theme: Theme) -> impl IntoElement {
-        fn header_part() -> Div {
+        let header_part = || {
             div()
                 .flex()
-                .bg(rgb(0x4a494f))
+                .bg(theme.header_section())
                 .rounded_md()
                 .items_center()
                 .p_1()
                 .gap_1()
-        }
+        };
 
         div()
             .flex()

@@ -122,7 +122,7 @@ impl TitleBar {
                                         title_bar.opened_menu = None;
                                         cx.notify();
                                     }))
-                                    .bg(theme.surface())
+                                    .bg(theme.title_bar_bg())
                                     .items_start()
                                     .children(render_menu_items(
                                         window,
